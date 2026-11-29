@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r requirements.txt
+      - run: python fuzzy_triage/test_triage.py
+      - run: python department_router/evaluate.py
+      # Fails if the generated n8n code no longer matches the Python models.
+      - run: python n8n/build_code_nodes.py && git diff --exit-code -- n8n/code_nodes
+      - run: python n8n/check_parity.py
